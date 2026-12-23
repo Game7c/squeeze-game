@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>捏捏解压 · 30秒挑战</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    background:
+      radial-gradient(600px 400px at 15% 10%, rgba(255,183,213,.55), transparent 60%),
+      radial-gradient(700px 500px at 85% 90%, rgba(168,230,207,.5), transparent 60%),
+      #fff3e4;
+    color: #4a2c3a;
+    overflow: hidden;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  @media (prefers-color-scheme: dark) {
+    body {
+      background:
+        radial-gradient(600px 400px at 15% 10%, rgba(120,60,110,.5), transparent 60%),
+        radial-gradient(700px 500px at 85% 90%, rgba(30,90,80,.5), transparent 60%),
+        #1d1420;
+      color: #ffe9f2;
+    }
+  }
+  button { font-family: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #ff5d8f; outline-offset: 3px; }
+
+  .phone {
+    position: relative;
+    max-width: 480px;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 38%, rgba(255,255,255,.75), transparent 55%),
+      linear-gradient(180deg, #ffeef5 0%, #fff7e8 55%, #eafff3 100%);
+    transition: background .6s;
+  }
+  @media (prefers-color-scheme: dark) {
+    .phone { background:
+      radial-gradient(circle at 50% 38%, rgba(255,255,255,.10), transparent 55%),
+      linear-gradient(180deg, #2c1a30 0%, #241a2e 55%, #14261f 100%); }
+  }
+  @media (min-width: 560px) {
+    .phone { height: calc(100dvh - 32px); margin-top: 16px; border-radius: 36px; box-shadow: 0 24px 70px rgba(120,50,80,.28); }
+  }
+  .phone.fever { background:
+      radial-gradient(circle at 50% 38%, rgba(255,255,255,.85), transparent 55%),
+      linear-gradient(180deg, #ffe3ec 0%, #fff0c9 50%, #ffe3ec 100%); }
+  @media (prefers-color-scheme: dark) {
+    .phone.fever { background:
+      radial-gradient(circle at 50% 38%, rgba(255,220,150,.22), transparent 55%),
+      linear-gradient(180deg, #3d1a30 0%, #33240f 55%, #3d1a30 100%); }
+  }
+  .dots { position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image: radial-gradient(rgba(255,120,165,.28) 3px, transparent 3.5px), radial-gradient(rgba(90,200,170,.25) 2.5px, transparent 3px);
+    background-size: 56px 56px, 74px 74px; background-position: 0 0, 28px 36px; }
+
+  /* ---------- 顶部 ---------- */
+  .topbar { position: relative; z-index: 5; display: flex; align-items: stretch; gap: 10px; padding: 14px 16px 4px; }
+  .stat { flex: 1; background: rgba(255,255,255,.72); border: 2px solid rgba(255,255,255,.9); border-radius: 18px;
+    padding: 6px 10px 7px; text-align: center; box-shadow: 0 4px 14px rgba(200,110,140,.14); backdrop-filter: blur(4px); }
+  @media (prefers-color-scheme: dark) { .stat { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.16); } }
+  .stat .label { font-size: 12px; font-weight: 700; letter-spacing: .18em; opacity: .62; }
+  .stat .value { font-size: 30px; font-weight: 900; line-height: 1.08; font-variant-numeric: tabular-nums; }
+  .stat.time .value { color: #ff5d8f; }
+  .stat.time.danger .value { animation: dangerPulse .5s infinite alternate; }
+  @keyframes dangerPulse { from { transform: scale(1); } to { transform: scale(1.14); } }
+  #soundBtn { width: 56px; min-height: 56px; border: none; border-radius: 18px; background: rgba(255,255,255,.72);
+    box-shadow: 0 4px 14px rgba(200,110,140,.14); display: grid; place-items: center; color: #c2447c; }
+  @media (prefers-color-scheme: dark) { #soundBtn { background: rgba(255,255,255,.10); color: #ffb3cc; } }
+  #soundBtn svg { width: 26px; height: 26px; }
+  #soundBtn .off-line { display: none; }
+  #soundBtn.muted .waves { display: none; }
+  #soundBtn.muted .off-line { display: block; }
+
+  .stress { position: relative; z-index: 5; padding: 8px 20px 0; }
+  .stress-row { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; margin-bottom: 5px; }
+  .stress-row .pct { font-variant-numeric: tabular-nums; color: #8a7f8d; }
+  .stress-track { height: 16px; border-radius: 999px; background: rgba(120,100,120,.18); overflow: hidden; box-shadow: inset 0 2px 5px rgba(0,0,0,.10); }
+  .stress-fill { height: 100%; width: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #6b6f8e, #9a8fb5 60%, #c3b8d9);
+    transition: width .18s ease-out; }
+
+  /* ---------- 舞台 ---------- */
+  .stage { position: relative; z-index: 4; flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .combo { position: absolute; top: 6px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 6;
+    font-size: 34px; font-weight: 900; color: #ff5d8f; text-shadow: 0 2px 0 #fff, 0 5px 16px rgba(255,93,143,.4);
+    opacity: 0; transform: scale(.7); transition: opacity .15s, transform .15s; }
+  .combo.show { opacity: 1; transform: scale(1); }
+  .combo small { display: block; font-size: 13px; letter-spacing: .3em; color: #c2447c; }
+  .fever-banner { position: absolute; top: 64px; left: 50%; transform: translateX(-50%) scale(.6); z-index: 6; pointer-events: none;
+    background: linear-gradient(90deg, #ff5d8f, #ffb03a); color: #fff; font-weight: 900; font-size: 17px;
+    padding: 7px 20px; border-radius: 999px; box-shadow: 0 8px 22px rgba(255,120,60,.45); opacity: 0; transition: all .2s; white-space: nowrap; }
+  .fever-banner.show { opacity: 1; transform: translateX(-50%) scale(1); }
+
+  .mochi-wrap { position: absolute; left: 50%; top: 54%; transform: translate(-50%, -50%); width: min(78vw, 340px); aspect-ratio: 1; }
+  #mochiBtn { position: absolute; inset: 0; border: none; background: none; padding: 0; border-radius: 50%; }
+  .shadow { position: absolute; left: 50%; bottom: -4%; width: 72%; height: 9%; transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(120,60,90,.32), transparent 70%); border-radius: 50%; }
+  .ear { position: absolute; top: 2%; width: 24%; aspect-ratio: 1; border-radius: 50% 50% 46% 54% / 58% 58% 42% 42%;
+    background: var(--c2, #ffd9e6); box-shadow: inset -6px -8px 0 rgba(0,0,0,.05); transition: background .4s; }
+  .ear::after { content: ""; position: absolute; inset: 26%; border-radius: 50%; background: var(--cheek, #ffabc4); opacity: .85; }
+  .ear.l { left: 4%; transform: rotate(-18deg); }
+  .ear.r { right: 4%; transform: rotate(18deg); }
+  .blob { position: absolute; inset: 9% 2% 2%; border-radius: 48% 52% 50% 50% / 56% 56% 44% 44%;
+    background: radial-gradient(circle at 34% 26%, rgba(255,255,255,.95), transparent 42%),
+                linear-gradient(160deg, var(--c1, #fff6f0), var(--c2, #ffd9e6) 78%);
+    box-shadow: inset -14px -20px 0 rgba(0,0,0,.05), inset 10px 14px 24px rgba(255,255,255,.7), 0 18px 34px rgba(200,110,140,.25);
+    transform-origin: 50% 88%;
+    animation: breathe 2.6s ease-in-out infinite;
+    transition: background .4s; will-change: transform; }
+  @keyframes breathe {
+    0%, 100% { border-radius: 48% 52% 50% 50% / 56% 56% 44% 44%; transform: scale(1, 1); }
+    50% { border-radius: 52% 48% 50% 50% / 52% 52% 48% 48%; transform: scale(1.025, .975); }
+  }
+  .cheek { position: absolute; top: 56%; width: 19%; height: 11%; border-radius: 50%;
+    background: radial-gradient(ellipse at center, var(--cheek, #ffabc4), transparent 72%); opacity: .9; transition: background .4s; }
+  .cheek.l { left: 9%; } .cheek.r { right: 9%; }
+  .face { position: absolute; left: 50%; top: 40%; width: 56%; transform: translate(-50%, -50%); overflow: visible; }
+  .face .eye { fill: #4a2c3a; }
+  .face .eye-shine { fill: #fff; }
+  .face .mouth { fill: none; stroke: #4a2c3a; stroke-width: 5; stroke-linecap: round; }
+  .face .mouth-fill { fill: #a13d5e; display: none; }
+
+  .tap-hint { position: absolute; left: 20px; right: 20px; bottom: 4%; text-align: center; z-index: 6; pointer-events: none; transition: opacity .25s; }
+  .tap-hint .big { font-size: 40px; font-weight: 900; letter-spacing: .06em; color: #ff5d8f;
+    text-shadow: 0 2px 0 #fff, 0 6px 20px rgba(255,93,143,.35); animation: hintBounce 1s ease-in-out infinite; }
+  .tap-hint .sub { margin-top: 2px; font-size: 15px; font-weight: 700; opacity: .72; }
+  @keyframes hintBounce { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.04); } }
+  .tap-hint.gone { opacity: 0; }
+
+  .particle { position: absolute; pointer-events: none; z-index: 7; will-change: transform, opacity; }
+  .particle.dot { border-radius: 50%; }
+  .particle.star { clip-path: polygon(50% 0%, 63% 37%, 100% 38%, 70% 61%, 81% 100%, 50% 76%, 19% 100%, 30% 61%, 0% 38%, 37% 37%); }
+  .particle.heart { clip-path: path('M10 18 C4 12 0 9 0 5.5 C0 2.5 2.2 0 5 0 C7 0 9 1.2 10 3 C11 1.2 13 0 15 0 C17.8 0 20 2.5 20 5.5 C20 9 16 12 10 18 Z'); width: 20px; height: 18px; }
+  .float-text { position: absolute; z-index: 8; pointer-events: none; font-weight: 900; white-space: nowrap;
+    transform: translate(-50%, -50%); text-shadow: 0 2px 0 rgba(255,255,255,.9); will-change: transform, opacity; }
+  .ripple { position: absolute; z-index: 3; pointer-events: none; border: 3px solid rgba(255,93,143,.55); border-radius: 50%;
+    transform: translate(-50%, -50%); will-change: transform, opacity; }
+  .toast { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.6); z-index: 9; pointer-events: none;
+    background: rgba(74,44,58,.88); color: #fff; font-size: 21px; font-weight: 900; padding: 12px 26px; border-radius: 999px;
+    opacity: 0; transition: all .22s cubic-bezier(.2,1.6,.4,1); white-space: nowrap; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+  .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* ---------- 底部 ---------- */
+  .bottombar { position: relative; z-index: 5; padding: 4px 20px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  .form-row { display: flex; align-items: center; gap: 12px; }
+  .form-name { font-size: 17px; font-weight: 900; white-space: nowrap; }
+  .form-track { flex: 1; height: 12px; border-radius: 999px; background: rgba(120,100,120,.18); overflow: hidden; }
+  .form-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #ff8fb3, #ff5d8f); transition: width .15s; }
+  .form-next { font-size: 12px; font-weight: 700; opacity: .62; white-space: nowrap; }
+
+  /* ---------- 结算 ---------- */
+  .overlay { position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center;
+    padding: 18px 18px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: rgba(58,30,48,.45); backdrop-filter: blur(6px); overflow-y: auto; }
+  .overlay.show { display: flex; }
+  .poster { width: 100%; max-width: 400px; margin: auto 0 14px; border-radius: 30px; padding: 24px 22px 20px; text-align: center; color: #4a2c3a;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(255,255,255,.9), transparent 55%),
+      linear-gradient(170deg, #ffeef5, #fff7e8 55%, #eafff3);
+    box-shadow: 0 24px 60px rgba(40,10,30,.4); position: relative; overflow: hidden; animation: posterIn .45s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes posterIn { from { transform: translateY(46px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+  .poster::before { content: ""; position: absolute; inset: 0; opacity: .45; pointer-events: none;
+    background-image: radial-gradient(rgba(255,120,165,.30) 3px, transparent 3.5px); background-size: 44px 44px; }
+  .poster > * { position: relative; }
+  .poster-badge { display: inline-block; background: #4a2c3a; color: #ffd9e6; font-size: 13px; font-weight: 800;
+    letter-spacing: .22em; padding: 6px 16px 6px 18px; border-radius: 999px; }
+  .mini-mochi { width: 118px; height: 104px; margin: 14px auto 2px; position: relative; }
+  .mini-mochi .blob { inset: 6% 0 0; animation: breathe 2.6s ease-in-out infinite; filter: saturate(1.35) drop-shadow(0 8px 12px rgba(200,110,140,.35)); }
+  .mini-mochi .ear { top: 0; }
+  .poster-title { font-size: 30px; font-weight: 900; margin-top: 8px; }
+  .poster-score { font-size: 76px; font-weight: 900; line-height: 1.05; color: #ff5d8f; font-variant-numeric: tabular-nums;
+    text-shadow: 0 3px 0 #fff, 0 8px 24px rgba(255,93,143,.35); }
+  .poster-score small { font-size: 22px; color: #c2447c; }
+  .poster-stats { display: flex; gap: 10px; margin: 14px 0 4px; }
+  .poster-stats .cell { flex: 1; background: rgba(255,255,255,.75); border-radius: 16px; padding: 10px 4px; }
+  .poster-stats .num { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .poster-stats .cap { font-size: 12px; font-weight: 700; opacity: .6; margin-top: 1px; }
+  .poster-quote { margin: 14px 2px 4px; font-size: 19px; font-weight: 800; line-height: 1.55; }
+  .poster-quote em { font-style: normal; color: #ff5d8f; }
+  .poster-foot { margin-top: 12px; padding-top: 12px; border-top: 2px dashed rgba(194,68,124,.3);
+    font-size: 13px; font-weight: 700; opacity: .66; letter-spacing: .08em; }
+  .result-btns { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 10px; }
+  .btn-primary { min-height: 64px; border: none; border-radius: 999px; font-size: 22px; font-weight: 900; color: #fff;
+    background: linear-gradient(90deg, #ff5d8f, #ff8a5c); box-shadow: 0 12px 28px rgba(255,93,143,.45); }
+  .btn-primary:active { transform: scale(.97); }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-ghost { flex: 1; min-height: 56px; border: 2px solid rgba(255,255,255,.85); border-radius: 999px; font-size: 16px; font-weight: 800;
+    background: rgba(255,255,255,.92); color: #c2447c; }
+  .btn-ghost:active { transform: scale(.97); }
+  .shot-hint { margin-top: 10px; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.85); text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blob, .tap-hint .big, .stat.time.danger .value { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="dots"></div>
+
+  <header class="topbar">
+    <div class="stat"><div class="label">得分</div><div class="value" id="scoreVal">0</div></div>
+    <div class="stat time" id="timeStat"><div class="label">剩余秒数</div><div class="value" id="timeVal">30</div></div>
+    <button id="soundBtn" aria-label="声音开关" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+        <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+        <path class="waves" d="M18.2 6a9 9 0 0 1 0 12"></path>
+        <path class="off-line" d="M16 9l6 6M22 9l-6 6"></path>
+      </svg>
+    </button>
+  </header>
+
+  <div class="stress">
+    <div class="stress-row"><span>今日压力值</span><span class="pct" id="stressPct">100%</span></div>
+    <div class="stress-track"><div class="stress-fill" id="stressFill"></div></div>
+  </div>
+
+  <main class="stage" id="stage">
+    <div class="combo" id="combo"><span id="comboNum">0</span> 连击<small>COMBO</small></div>
+    <div class="fever-banner" id="feverBanner">狂热模式 · 得分翻倍！</div>
+
+    <div class="mochi-wrap" id="mochiWrap">
+      <div class="shadow" id="shadow"></div>
+      <button id="mochiBtn" aria-label="点我捏，30秒内捏得越多分越高">
+        <span class="ear l"></span><span class="ear r"></span>
+        <span class="blob" id="blob" style="display:block">
+          <span class="cheek l"></span><span class="cheek r"></span>
+          <svg class="face" viewBox="0 0 160 90" aria-hidden="true">
+            <ellipse class="eye" id="eyeL" cx="42" cy="34" rx="9" ry="13"></ellipse>
+            <ellipse class="eye" id="eyeR" cx="118" cy="34" rx="9" ry="13"></ellipse>
+            <circle class="eye-shine" id="shineL" cx="45" cy="29" r="3.2"></circle>
+            <circle class="eye-shine" id="shineR" cx="121" cy="29" r="3.2"></circle>
+            <path class="mouth" id="mouth" d="M68 58 Q80 70 92 58"></path>
+            <ellipse class="mouth-fill" id="mouthFill" cx="80" cy="62" rx="11" ry="13"></ellipse>
+          </svg>
+        </span>
+      </button>
+    </div>
+
+    <div class="tap-hint" id="tapHint">
+      <div class="big">点我捏！</div>
+      <div class="sub">30 秒，把压力捏光</div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </main>
+
+  <footer class="bottombar">
+    <div class="form-row">
+      <span class="form-name" id="formName">奶白团子</span>
+      <div class="form-track"><div class="form-fill" id="formFill"></div></div>
+      <span class="form-next" id="formNext">再捏 20 下进化</span>
+    </div>
+  </footer>
+
+  <div class="overlay" id="overlay" role="dialog" aria-label="结算">
+    <div class="poster" id="poster">
+      <span class="poster-badge">30 秒解压挑战</span>
+      <div class="mini-mochi" id="miniMochi">
+        <span class="ear l"></span><span class="ear r"></span>
+        <span class="blob" style="display:block">
+          <span class="cheek l"></span><span class="cheek r"></span>
+          <svg class="face" viewBox="0 0 160 90" aria-hidden="true">
+            <path d="M30 36 Q42 24 54 36" fill="none" stroke="#4a2c3a" stroke-width="6" stroke-linecap="round"></path>
+            <path d="M106 36 Q118 24 130 36" fill="none" stroke="#4a2c3a" stroke-width="6" stroke-linecap="round"></path>
+            <ellipse cx="80" cy="60" rx="12" ry="14" fill="#a13d5e"></ellipse>
+          </svg>
+        </span>
+      </div>
+      <div class="poster-title" id="posterTitle">解压小能手</div>
+      <div class="poster-score"><span id="posterScore">0</span><small> 分</small></div>
+      <div class="poster-stats">
+        <div class="cell"><div class="num" id="statTaps">0</div><div class="cap">捏了几下</div></div>
+        <div class="cell"><div class="num" id="statCombo">0</div><div class="cap">最高连击</div></div>
+        <div class="cell"><div class="num" id="statRelief">0%</div><div class="cap">压力捏光</div></div>
+      </div>
+      <p class="poster-quote" id="posterQuote"></p>
+      <div class="poster-foot">捏捏解压 · 30 秒挑战 —— 你能捏过我吗？</div>
+    </div>
+    <div class="result-btns">
+      <button class="btn-primary" id="againBtn">再来一局</button>
+      <div class="btn-row">
+        <button class="btn-ghost" id="saveBtn">保存海报图</button>
+        <button class="btn-ghost" id="copyBtn">复制挑战文案</button>
+      </div>
+      <div class="shot-hint">也可以直接截图这张海报，发给朋友来挑战</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var phone = $("phone"), stage = $("stage"), blob = $("blob"), shadow = $("shadow"),
+      mochiBtn = $("mochiBtn"), scoreVal = $("scoreVal"), timeVal = $("timeVal"), timeStat = $("timeStat"),
+      stressFill = $("stressFill"), stressPct = $("stressPct"), comboEl = $("combo"), comboNum = $("comboNum"),
+      feverBanner = $("feverBanner"), tapHint = $("tapHint"), toast = $("toast"),
+      formName = $("formName"), formFill = $("formFill"), formNext = $("formNext"),
+      overlay = $("overlay"), soundBtn = $("soundBtn");
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var GAME_MS = 30000, FORM_STEP = 20, FEVER_COMBO = 25, FEVER_MS = 4000;
+  var FORMS = [
+    { name: "奶白团子", c1: "#fff6f0", c2: "#ffd9e6", cheek: "#ffabc4", dots: ["#ff8fb3", "#ffd166", "#8fe3c0", "#ffffff"] },
+    { name: "水蜜桃",   c1: "#ffe3d3", c2: "#ffb59e", cheek: "#ff8f7a", dots: ["#ff9e7a", "#ffc46b", "#ff7a9e", "#fff1e0"] },
+    { name: "薄荷糖",   c1: "#e6fff2", c2: "#9fe8c8", cheek: "#6fd3a7", dots: ["#4fd1a5", "#a8ecce", "#ffd166", "#ffffff"] },
+    { name: "葡萄冻",   c1: "#f1e6ff", c2: "#c3a6f5", cheek: "#a678e8", dots: ["#a678e8", "#d3b8ff", "#ff8fb3", "#ffffff"] },
+    { name: "柠檬派",   c1: "#fffbe0", c2: "#ffe27a", cheek: "#ffb03a", dots: ["#ffd166", "#ffb03a", "#fff3b0", "#8fe3c0"] },
+    { name: "草莓大福", c1: "#ffe0ec", c2: "#ff8fb3", cheek: "#ff5d8f", dots: ["#ff5d8f", "#ffb3cc", "#ffd166", "#ffffff"] },
+    { name: "彩虹团子", c1: "#ffe9f7", c2: "#a5d8ff", cheek: "#ff8fb3", dots: ["#ff5d8f", "#ffb03a", "#ffd166", "#4fd1a5", "#5ca8ff", "#a678e8"] }
+  ];
+  var WORDS = ["啵！", "软乎乎", "压力-1", "好捏！", "duang~", "爽！", "解压+1", "捏捏捏"];
+
+  var state = "idle"; // idle | playing | ended
+  var score = 0, taps = 0, combo = 0, maxCombo = 0, formIdx = 0;
+  var startAt = 0, lastTapAt = 0, feverUntil = 0, lastWholeSec = 30, rafId = 0;
+  var muted = false, toastTimer = 0;
+
+  /* ---------- 声音：全部现场合成，不用音频文件 ---------- */
+  var actx = null, noiseBuf = null;
+  function ensureAudio() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      actx = new AC();
+      noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.2, actx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    }
+    if (actx.state === "suspended") actx.resume();
+  }
+  function tone(freqFrom, freqTo, dur, type, vol, delay) {
+    if (!actx || muted) return;
+    var t = actx.currentTime + (delay || 0);
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freqFrom, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(freqTo, 1), t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function squishNoise(vol) {
+    if (!actx || muted || !noiseBuf) return;
+    var t = actx.currentTime;
+    var src = actx.createBufferSource(); src.buffer = noiseBuf;
+    var f = actx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.1;
+    f.frequency.setValueAtTime(900, t);
+    f.frequency.exponentialRampToValueAtTime(300, t + 0.12);
+    var g = actx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    src.connect(f).connect(g).connect(actx.destination);
+    src.start(t);
+  }
+  var SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  function popSound() {
+    var step = SCALE[Math.min(combo, SCALE.length * 2) % SCALE.length] + 12 * Math.floor(Math.min(combo, 22) / SCALE.length);
+    var base = 380 * Math.pow(2, step / 12);
+    var fever = performance.now() < feverUntil;
+    tone(base * 1.6, base * 0.45, 0.16, "sine", 0.32);
+    tone(base * 2.4, base * 0.9, 0.09, "triangle", 0.10);
+    squishNoise(fever ? 0.20 : 0.13);
+    if (fever) tone(base * 3.2, base * 1.6, 0.12, "triangle", 0.07, 0.02);
+  }
+  function jingle(notes, gap, vol) {
+    notes.forEach(function (f, i) { tone(f, f, 0.28, "triangle", vol || 0.16, i * gap); });
+  }
+
+  /* ---------- 画面反馈 ---------- */
+  function applyForm(idx) {
+    var f = FORMS[idx];
+    [phone, $("miniMochi")].forEach(function (el) {
+      el.style.setProperty("--c1", f.c1);
+      el.style.setProperty("--c2", f.c2);
+      el.style.setProperty("--cheek", f.cheek);
+    });
+    formName.textContent = f.name;
+  }
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1100);
+  }
+  function squash(x, y) {
+    var r = blob.getBoundingClientRect();
+    var dx = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / (r.width / 2)));
+    var dy = Math.max(-1, Math.min(1, (y - (r.top + r.height / 2)) / (r.height / 2)));
+    var fever = performance.now() < feverUntil;
+    var depth = fever ? 0.30 : 0.24;
+    var sx = 1 + depth * (1 - Math.abs(dx) * 0.35);
+    var sy = 1 - depth;
+    blob.style.animation = "none";
+    var anim = blob.animate([
+      { transform: "scale(" + sx + "," + sy + ") rotate(" + (dx * 5) + "deg) translateY(" + (dy * 4) + "px)", offset: 0 },
+      { transform: "scale(" + (2 - sx) * 0.96 + "," + (2 - sy) * 0.97 + ") rotate(" + (-dx * 3) + "deg)", offset: 0.45 },
+      { transform: "scale(1.02,0.99)", offset: 0.75 },
+      { transform: "scale(1,1)", offset: 1 }
+    ], { duration: 340, easing: "cubic-bezier(.2,1.4,.4,1)" });
+    anim.onfinish = function () { blob.style.animation = ""; };
+    shadow.animate([
+      { transform: "translateX(-50%) scaleX(1.22)", opacity: 0.75 },
+      { transform: "translateX(-50%) scaleX(1)", opacity: 1 }
+    ], { duration: 340, easing: "ease-out" });
+    // 表情：捏的时候眯眼张嘴
+    $("eyeL").setAttribute("ry", "3"); $("eyeR").setAttribute("ry", "3");
+    $("shineL").style.display = "none"; $("shineR").style.display = "none";
+    $("mouth").style.display = "none"; $("mouthFill").style.display = "block";
+    clearTimeout(squash.faceTimer);
+    squash.faceTimer = setTimeout(function () {
+      $("eyeL").setAttribute("ry", "13"); $("eyeR").setAttribute("ry", "13");
+      $("shineL").style.display = ""; $("shineR").style.display = "";
+      $("mouth").style.display = ""; $("mouthFill").style.display = "none";
+    }, 220);
+  }
+  function burst(x, y, count, big) {
+    var sr = stage.getBoundingClientRect();
+    var colors = FORMS[formIdx].dots;
+    var n = reduceMotion ? Math.ceil(count / 3) : count;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement("div");
+      var kind = Math.random();
+      p.className = "particle " + (kind < 0.45 ? "dot" : kind < 0.75 ? "star" : "heart");
+      var size = (big ? 12 : 8) + Math.random() * (big ? 16 : 11);
+      if (!p.classList.contains("heart")) { p.style.width = size + "px"; p.style.height = size + "px"; }
+      else { p.style.transform = "scale(" + (size / 16) + ")"; }
+      p.style.background = colors[Math.floor(Math.random() * colors.length)];
+      p.style.left = (x - sr.left) + "px";
+      p.style.top = (y - sr.top) + "px";
+      stage.appendChild(p);
+      var ang = Math.random() * Math.PI * 2;
+      var dist = (big ? 90 : 55) + Math.random() * (big ? 150 : 95);
+      var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist - 46;
+      var rot = (Math.random() * 2 - 1) * 260;
+      var anim = p.animate([
+        { transform: "translate(-50%,-50%) rotate(0deg) scale(1)", opacity: 1 },
+        { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + (dy + 90) + "px)) rotate(" + rot + "deg) scale(0.4)", opacity: 0 }
+      ], { duration: 620 + Math.random() * 380, easing: "cubic-bezier(.15,.8,.4,1)" });
+      (function (el, a) { a.onfinish = function () { el.remove(); }; })(p, anim);
+    }
+    var ring = document.createElement("div");
+    ring.className = "ripple";
+    ring.style.left = (x - sr.left) + "px";
+    ring.style.top = (y - sr.top) + "px";
+    var rs = big ? 60 : 36;
+    ring.style.width = rs + "px"; ring.style.height = rs + "px";
+    stage.appendChild(ring);
+    var ra = ring.animate([
+      { transform: "translate(-50%,-50%) scale(0.4)", opacity: 0.9 },
+      { transform: "translate(-50%,-50%) scale(" + (big ? 4.4 : 3) + ")", opacity: 0 }
+    ], { duration: 460, easing: "ease-out" });
+    ra.onfinish = function () { ring.remove(); };
+  }
+  function floatText(x, y, text, size, color) {
+    var sr = stage.getBoundingClientRect();
+    var el = document.createElement("div");
+    el.className = "float-text";
+    el.textContent = text;
+    el.style.left = (x - sr.left + (Math.random() * 36 - 18)) + "px";
+    el.style.top = (y - sr.top - 26) + "px";
+    el.style.fontSize = size + "px";
+    el.style.color = color;
+    stage.appendChild(el);
+    var a = el.animate([
+      { transform: "translate(-50%,-50%) scale(0.6)", opacity: 0 },
+      { transform: "translate(-50%,-90%) scale(1.12)", opacity: 1, offset: 0.25 },
+      { transform: "translate(-50%,-210%) scale(1)", opacity: 0 }
+    ], { duration: 780, easing: "ease-out" });
+    a.onfinish = function () { el.remove(); };
+  }
+
+  /* ---------- 游戏流程 ---------- */
+  function reliefPct() { return Math.min(99, Math.round(taps * 0.72)); }
+  function renderStats() {
+    scoreVal.textContent = score;
+    var stress = 100 - reliefPct();
+    stressFill.style.width = stress + "%";
+    stressPct.textContent = stress + "%";
+    var into = taps % FORM_STEP;
+    formFill.style.width = (formIdx >= FORMS.length - 1 ? 100 : (into / FORM_STEP) * 100) + "%";
+    formNext.textContent = formIdx >= FORMS.length - 1 ? "终极形态！" : "再捏 " + (FORM_STEP - into) + " 下进化";
+    if (combo >= 5) { comboNum.textContent = combo; comboEl.classList.add("show"); }
+    else comboEl.classList.remove("show");
+  }
+  function startGame() {
+    state = "playing";
+    startAt = performance.now();
+    lastWholeSec = 30;
+    tapHint.classList.add("gone");
+  }
+  function loop(now) {
+    if (state !== "playing") return;
+    var remain = GAME_MS - (now - startAt);
+    if (remain <= 0) { timeVal.textContent = "0"; endGame(); return; }
+    var sec = Math.ceil(remain / 1000);
+    timeVal.textContent = sec;
+    timeStat.classList.toggle("danger", sec <= 5);
+    if (sec <= 5 && sec !== lastWholeSec) tone(880, 880, 0.09, "square", 0.05);
+    lastWholeSec = sec;
+    if (combo > 0 && now - lastTapAt > 1150) { combo = 0; renderStats(); }
+    if (feverUntil && now > feverUntil) {
+      feverUntil = 0; combo = 0;
+      phone.classList.remove("fever");
+      feverBanner.classList.remove("show");
+      renderStats();
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+  function tap(x, y) {
+    if (state === "ended") return;
+    ensureAudio();
+    if (state === "idle") { startGame(); rafId = requestAnimationFrame(loop); }
+    var now = performance.now();
+    taps++;
+    combo = (now - lastTapAt > 1150) ? 1 : combo + 1;
+    lastTapAt = now;
+    if (combo > maxCombo) maxCombo = combo;
+    var fever = now < feverUntil;
+    var gain = fever ? 2 : 1;
+    score += gain;
+    squash(x, y);
+    burst(x, y, fever ? 13 : 9, false);
+    floatText(x, y, "+" + gain, fever ? 30 : 24, fever ? "#ff8a3c" : "#ff5d8f");
+    if (taps % 4 === 0) floatText(x, y - 44, WORDS[Math.floor(Math.random() * WORDS.length)], 21, "#c2447c");
+    popSound();
+    if (navigator.vibrate) navigator.vibrate(8);
+    // 进化
+    var newForm = Math.min(FORMS.length - 1, Math.floor(taps / FORM_STEP));
+    if (newForm > formIdx) {
+      formIdx = newForm;
+      score += 10;
+      applyForm(formIdx);
+      showToast("进化！" + FORMS[formIdx].name + " +10");
+      var r = blob.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, 30, true);
+      jingle([523, 659, 784, 1047], 0.09, 0.15);
+      if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    }
+    // 狂热
+    if (combo >= FEVER_COMBO && !fever) {
+      feverUntil = now + FEVER_MS;
+      phone.classList.add("fever");
+      feverBanner.classList.add("show");
+      tone(400, 1400, 0.35, "sawtooth", 0.06);
+      jingle([784, 988, 1175], 0.07, 0.13);
+      if (navigator.vibrate) navigator.vibrate(35);
+    }
+    renderStats();
+  }
+  function tier() {
+    if (taps >= 180) return { title: "压力见你绕道走", quote: "30 秒捏了 <em>" + taps + " 下</em>，压力当场辞职。<br>不服？来捏过我。" };
+    if (taps >= 140) return { title: "捏捏界卷王", quote: "我把今天的压力捏成了 <em>" + taps + " 下</em>。<br>你的手指，敢来应战吗？" };
+    if (taps >= 100) return { title: "解压小能手", quote: "压力值被我捏掉 <em>" + reliefPct() + "%</em>，整个人都软了。<br>你也来捏捏试试？" };
+    if (taps >= 60) return { title: "手指开始冒烟", quote: "捏了 <em>" + taps + " 下</em>，烦恼少了一大半。<br>转发给那个最需要解压的人。" };
+    return { title: "压力还在热身", quote: "才捏了 <em>" + taps + " 下</em>，团子表示没捏够。<br>转发给朋友，看谁先把压力捏光！" };
+  }
+  function endGame() {
+    state = "ended";
+    cancelAnimationFrame(rafId);
+    timeStat.classList.remove("danger");
+    phone.classList.remove("fever");
+    feverBanner.classList.remove("show");
+    comboEl.classList.remove("show");
+    jingle([523, 659, 784, 1047, 1319], 0.13, 0.16);
+    if (navigator.vibrate) navigator.vibrate([30, 50, 30, 50, 60]);
+    var r = blob.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, 46, true);
+    blob.style.animation = "none";
+    blob.animate([
+      { transform: "scale(1.28,0.72)" },
+      { transform: "scale(0.9,1.16)", offset: 0.4 },
+      { transform: "scale(1.06,0.96)", offset: 0.7 },
+      { transform: "scale(1,1)" }
+    ], { duration: 700, easing: "cubic-bezier(.2,1.4,.4,1)" }).onfinish = function () { blob.style.animation = ""; };
+    var t = tier();
+    $("posterTitle").textContent = t.title;
+    $("posterScore").textContent = score;
+    $("statTaps").textContent = taps;
+    $("statCombo").textContent = maxCombo;
+    $("statRelief").textContent = reliefPct() + "%";
+    $("posterQuote").innerHTML = t.quote;
+    setTimeout(function () { overlay.classList.add("show"); }, 650);
+  }
+  function reset() {
+    state = "idle"; score = 0; taps = 0; combo = 0; maxCombo = 0; formIdx = 0; feverUntil = 0;
+    overlay.classList.remove("show");
+    phone.classList.remove("fever");
+    feverBanner.classList.remove("show");
+    timeVal.textContent = "30";
+    tapHint.classList.remove("gone");
+    applyForm(0);
+    renderStats();
+  }
+
+  /* ---------- 输入：整块舞台都能捏，单手拇指区全覆盖 ---------- */
+  stage.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    tap(e.clientX, e.clientY);
+  });
+  mochiBtn.addEventListener("click", function (e) {
+    if (e.detail === 0) { // 键盘空格/回车
+      var r = blob.getBoundingClientRect();
+      tap(r.left + r.width / 2, r.top + r.height / 2);
+    }
+  });
+  stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  soundBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+  soundBtn.addEventListener("click", function () {
+    muted = !muted;
+    soundBtn.classList.toggle("muted", muted);
+    soundBtn.setAttribute("aria-pressed", String(!muted));
+    if (!muted) { ensureAudio(); tone(660, 330, 0.14, "sine", 0.2); }
+  });
+  $("againBtn").addEventListener("click", function () { ensureAudio(); reset(); });
+
+  function shareText() {
+    var t = tier();
+    return "【30秒解压挑战】我捏了 " + taps + " 下，得 " + score + " 分，压力捏光 " + reliefPct() +
+      "%，称号「" + t.title + "」。你能捏过我吗？";
+  }
+  $("copyBtn").addEventListener("click", function () {
+    var btn = this, text = shareText();
+    function done() { btn.textContent = "已复制，去粘贴吧"; setTimeout(function () { btn.textContent = "复制挑战文案"; }, 1800); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+  }
+
+  /* ---------- 保存海报图：现场用 Canvas 画一张 ---------- */
+  $("saveBtn").addEventListener("click", function () {
+    var btn = this;
+    var W = 900, H = 1200;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var c = cv.getContext("2d");
+    var g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#ffeef5"); g.addColorStop(0.55, "#fff7e8"); g.addColorStop(1, "#eafff3");
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = "rgba(255,120,165,.30)";
+    for (var x = 30; x < W; x += 88) for (var y = 30; y < H; y += 88) {
+      c.beginPath(); c.arc(x, y, 6, 0, Math.PI * 2); c.fill();
+    }
+    var font = function (w, s) { return w + " " + s + "px 'PingFang SC','Microsoft YaHei',sans-serif"; };
+    c.textAlign = "center";
+    // 徽章
+    c.fillStyle = "#4a2c3a";
+    roundRect(c, W / 2 - 190, 64, 380, 62, 31); c.fill();
+    c.fillStyle = "#ffd9e6"; c.font = font(800, 32);
+    c.fillText("3 0 秒 解 压 挑 战", W / 2, 106);
+    // 团子
+    var f = FORMS[formIdx], cx = W / 2, cy = 330;
+    c.fillStyle = f.c2;
+    c.beginPath(); c.ellipse(cx - 130, cy - 105, 52, 58, -0.3, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(cx + 130, cy - 105, 52, 58, 0.3, 0, Math.PI * 2); c.fill();
+    var bg = c.createLinearGradient(cx - 170, cy - 150, cx + 170, cy + 150);
+    bg.addColorStop(0, f.c1); bg.addColorStop(1, f.c2);
+    c.fillStyle = bg;
+    c.beginPath(); c.ellipse(cx, cy, 185, 162, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = f.cheek; c.globalAlpha = 0.75;
+    c.beginPath(); c.ellipse(cx - 105, cy + 42, 42, 24, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(cx + 105, cy + 42, 42, 24, 0, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+    c.strokeStyle = "#4a2c3a"; c.lineWidth = 11; c.lineCap = "round";
+    c.beginPath(); c.arc(cx - 62, cy + 6, 26, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+    c.beginPath(); c.arc(cx + 62, cy + 6, 26, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+    c.fillStyle = "#a13d5e";
+    c.beginPath(); c.ellipse(cx, cy + 52, 24, 29, 0, 0, Math.PI * 2); c.fill();
+    // 称号与分数
+    var t = tier();
+    c.fillStyle = "#4a2c3a"; c.font = font(900, 62);
+    c.fillText(t.title, W / 2, 600);
+    c.fillStyle = "#ff5d8f"; c.font = font(900, 168);
+    c.fillText(score + " 分", W / 2, 762);
+    // 三格数据
+    var cells = [[taps, "捏了几下"], [maxCombo, "最高连击"], [reliefPct() + "%", "压力捏光"]];
+    cells.forEach(function (cell, i) {
+      var bx = 70 + i * 262;
+      c.fillStyle = "rgba(255,255,255,.78)";
+      roundRect(c, bx, 806, 238, 128, 30); c.fill();
+      c.fillStyle = "#4a2c3a"; c.font = font(900, 54);
+      c.fillText(String(cell[0]), bx + 119, 868);
+      c.globalAlpha = 0.6; c.font = font(700, 27);
+      c.fillText(cell[1], bx + 119, 910);
+      c.globalAlpha = 1;
+    });
+    c.fillStyle = "#4a2c3a"; c.font = font(800, 38);
+    var quote = t.quote.replace(/<[^>]+>/g, "");
+    quote.split("。").filter(Boolean).forEach(function (line, i) {
+      c.fillText(line.trim() + "。", W / 2, 1012 + i * 54);
+    });
+    c.globalAlpha = 0.66; c.font = font(700, 29);
+    c.fillText("捏捏解压 · 30 秒挑战 —— 你能捏过我吗？", W / 2, 1148);
+    c.globalAlpha = 1;
+    var a = document.createElement("a");
+    a.download = "捏捏解压-" + score + "分.png";
+    a.href = cv.toDataURL("image/png");
+    document.body.appendChild(a); a.click(); a.remove();
+    btn.textContent = "已保存海报图";
+    setTimeout(function () { btn.textContent = "保存海报图"; }, 1800);
+  });
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  applyForm(0);
+  renderStats();
+})();
+</script>
+</body>
+</html>
